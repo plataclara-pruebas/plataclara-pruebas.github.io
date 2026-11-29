@@ -256,3 +256,11 @@ body[data-pc-view] .bottom{background:color-mix(in srgb,var(--surface2) 93%,tran
 #pc-ov.pc-entry .pc-logo{animation:pc-logo-float 5s ease-in-out infinite}
 @media(min-width:761px){#pc-ov.gate.pc-entry{align-content:safe center;padding-top:40px;padding-bottom:40px}#pc-ov.gate .pc-card.pc-auth-card{max-height:none;overflow:visible}}
 @media(prefers-reduced-motion:reduce){#pc-ov.gate.pc-entry,#pc-ov.gate.pc-entry:before,#pc-ov.gate.pc-entry:after,#pc-ov.pc-entry .pc-auth-art i,#pc-ov.pc-entry .pc-logo{animation:none!important}}
+/* v44 opcion A: orbitas mas visibles y rapidas, tambien en celular, y un anillo fino detras del logo. Solo transform (compositor). */
+@keyframes pc-spin-full{to{transform:rotate(360deg)}}
+#pc-ov.gate.pc-entry:before{border-top-color:#2fbf86aa;border-right-color:#2fbf8633;animation:pc-spin 14s linear infinite}
+#pc-ov.gate.pc-entry:after{border-top-color:#2fbf8680;border-left-color:#2fbf8626;animation:pc-spin-r 20s linear infinite}
+@media(max-width:760px){#pc-ov.gate.pc-entry:before{width:200vw;height:100vw;left:-85vw;top:4vh;border-width:28px}#pc-ov.gate.pc-entry:after{width:210vw;height:105vw;right:-110vw;bottom:6vh;border-width:44px}}
+#pc-ov.pc-entry .pc-hero:before{content:"";position:absolute;left:50%;top:50%;width:300px;height:180px;margin:-90px 0 0 -150px;border-radius:50%;border:2px solid #2fbf8655;border-top-color:#2fbf86;z-index:-1;pointer-events:none;animation:pc-spin-full 8s linear infinite;will-change:transform}
+@media(min-width:761px){#pc-ov.pc-entry .pc-hero:before{left:150px}}
+@media(prefers-reduced-motion:reduce){#pc-ov.gate.pc-entry:before,#pc-ov.gate.pc-entry:after,#pc-ov.pc-entry .pc-hero:before{animation:none!important}}
