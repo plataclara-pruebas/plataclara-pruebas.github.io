@@ -94,6 +94,8 @@
   function pushNow(force, attempt) {
     attempt = attempt || 0;
     if (!user || !sb) return Promise.resolve('error');
+    // Datos locales de otra cuenta o aún sin decidir: solo reconcile()/decisión explícita (force) pueden subir. Evita escribir datos de A en B.
+    if (!force && getMark().uid !== user.id) { pending = false; clearTimeout(pushTimer); pushTimer = null; return Promise.resolve('wait'); }
     if (trackFailed) { setStatus('error'); return Promise.resolve('error'); }
     if (pushing) { pending = true; return inflight || Promise.resolve('ok'); }
     clearTimeout(pushTimer); pushTimer = null;
@@ -113,6 +115,7 @@
       if (r.error && !(force === 'create' && r.error.code === '23505')) { setStatus('error'); return 'error'; }
       if (!r.data || !r.data.length) {                         // la nube cambió desde nuestra versión (u otra fila): no pisar
         return sb.from('user_data').select('data,updated_at').eq('user_id', user.id).maybeSingle().then(function (r2) {
+          if (!user || user.id !== uid) return 'error';          // la sesión cambió durante la relectura
           if (r2.error) { setStatus('error'); return 'error'; }
           if (!r2.data) return pushNow('create');              // INSERT evita pisar una primera subida concurrente
           if (attempt >= 4) { setStatus('error'); return 'error'; }
@@ -131,7 +134,7 @@
   function schedulePush() { clearTimeout(pushTimer); setStatus(navigator.onLine === false ? 'offline' : 'saving'); pushTimer = setTimeout(function () { pushTimer = null; pushNow(); }, 1500); }
 
   /* La app llama a esto cada vez que guarda. */
-  window.__pcPush = function () { if (!applying && (user || getMark().uid)) { saveSeq++; markDirty(); if (trackFailed) setStatus('error'); else if (user) schedulePush(); else setStatus('offline'); } };
+  window.__pcPush = function () { if (!applying && (user || getMark().uid)) { saveSeq++; markDirty(); if (trackFailed) setStatus('error'); else if (user && getMark().uid === user.id) schedulePush(); else if (!user) setStatus('offline'); } };
 
   function applyRemote(row) {
     applying = true;
@@ -172,6 +175,7 @@
       if (r.error) { setStatus('error'); return; }
       var row = r.data, mark = getMark(), local = st();
       if (!user || user.id !== readUid || mark.at !== readAt) return;
+      if (mark.uid && mark.uid !== user.id) return foreignData(row, mark);   // datos de otra cuenta: no mezclar
       if (!row) { return pushNow('create'); }                  // primera vez en la nube: insertar sin sobrescribir
       if (mark.uid === user.id) {                              // este dispositivo ya se había sincronizado antes
         if (row.updated_at !== mark.at) {                     // cualquier versión distinta, incluso con reloj atrasado
@@ -721,7 +725,33 @@
       });
   }
 
+  /* Datos de OTRA cuenta en este dispositivo (p. ej. enlace de recuperación o confirmación de otra cuenta, o sesión vencida).
+     Sin pendientes: ya están en la nube de su cuenta, se reemplazan por los de esta. Con pendientes: no se suben a esta cuenta ni se borran sin confirmar. */
+  function sameUser(uid0) { if (user && user.id === uid0) return true; if (ov) close(); return false; }   // hoja abierta de otra sesión: se cierra sin actuar
+  function useThisAccount(row) {
+    if (row) { applyRemote(row); return Promise.resolve('ok'); }
+    wipeLocal(); return pushNow('create');
+  }
+  function foreignData(row, mark) {
+    if (mark.dirty === false) return useThisAccount(row);
+    setStatus('conflict');
+    var uid0 = user.id;   // si la sesión cambia mientras la hoja está abierta, sus botones no actúan sobre la cuenta nueva
+    show('<h2>Hay cambios de otra cuenta</h2><p>Este dispositivo tiene cambios sin subir de otra cuenta de Plata Clara. No se mezclarán con <b>' + esc(user.email) + '</b>.</p>' +
+      '<button class="pc-b" data-foreign-out>Cerrar sesión y volver a la otra cuenta</button>' +
+      '<button class="pc-b alt" data-foreign-use>Descartar esos cambios y usar esta cuenta</button>' +
+      '<div class="pc-m">Para no perderlos, cierra sesión e ingresa con la cuenta anterior: se subirán a esa cuenta.</div>', function (o) {
+      o.querySelector('[data-foreign-out]').onclick = function () { if (!sameUser(uid0)) return; clearTimeout(pushTimer); pushTimer = null; sb.auth.signOut(); };   // conserva datos y marca
+      o.querySelector('[data-foreign-use]').onclick = function () {
+        if (!sameUser(uid0)) return;
+        if (!confirm('Se borrarán de este dispositivo los cambios sin subir de la otra cuenta. ¿Continuar?')) return;
+        if (!sameUser(uid0)) return;
+        close(); useThisAccount(row).then(function () { firstReady(); });
+      };
+    }, true);
+    return Promise.resolve('conflict');
+  }
   function chooseSheet(row) {
+    var uid0 = user && user.id;
     var cnt = function (d) { return ((d.moves || []).length) + ' movimientos'; };
     show(
       '<h2>Ya tienes datos en la nube</h2>' +
@@ -733,6 +763,7 @@
         o.querySelectorAll('[data-c]').forEach(function (b) {
           b.onclick = function () {
             var c = b.getAttribute('data-c'); close();
+            if (!sameUser(uid0)) return;
             if (c === 'cloud') applyRemote(row); else pushNow(true);
           };
         });
@@ -742,6 +773,7 @@
   /* Fase A: la nube cambió (otro dispositivo) y aquí hay cambios sin subir. Sin fusión todavía: se muestra qué se perdería y decide la persona. */
   function conflictSheet(row) {
     setStatus('conflict');
+    var uid0 = user && user.id;
     var loc = st() || {}, rem = row.data || {};
     var ids = function (d) { var o = {}; (d.moves || []).forEach(function (m) { o[m.id] = m; }); return o; };
     var li = ids(loc), ri = ids(rem);
@@ -761,6 +793,7 @@
         o.querySelectorAll('[data-c]').forEach(function (b) {
           b.onclick = function () {
             var c = b.getAttribute('data-c'); close();
+            if (!sameUser(uid0)) return;
             if (c === 'cloud') applyRemote(row); else if (c === 'local') pushNow(true); else setStatus('conflict');
           };
         });
