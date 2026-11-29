@@ -264,3 +264,8 @@ body[data-pc-view] .bottom{background:color-mix(in srgb,var(--surface2) 93%,tran
 #pc-ov.pc-entry .pc-hero:before{content:"";position:absolute;left:50%;top:50%;width:300px;height:180px;margin:-90px 0 0 -150px;border-radius:50%;border:2px solid #2fbf8655;border-top-color:#2fbf86;z-index:-1;pointer-events:none;animation:pc-spin-full 8s linear infinite;will-change:transform}
 @media(min-width:761px){#pc-ov.pc-entry .pc-hero:before{left:150px}}
 @media(prefers-reduced-motion:reduce){#pc-ov.gate.pc-entry:before,#pc-ov.gate.pc-entry:after,#pc-ov.pc-entry .pc-hero:before{animation:none!important}}
+/* v45: el acceso se mueve en todos los equipos. Con "reducir movimiento" gira lento en vez de quedarse quieto. */
+html:has(#pc-ov.gate) #pc-boot{display:none!important}
+.pc-auth-art{-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent),linear-gradient(180deg,#000 50%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#000 70%,transparent),linear-gradient(180deg,#000 50%,transparent);mask-composite:intersect}
+#pc-ov.gate.pc-entry:before,#pc-ov.gate.pc-entry:after,#pc-ov.pc-entry .pc-hero:before{will-change:transform;backface-visibility:hidden}
+@media(prefers-reduced-motion:reduce){#pc-ov.gate.pc-entry:before{animation:pc-spin 60s linear infinite!important}#pc-ov.gate.pc-entry:after{animation:pc-spin-r 80s linear infinite!important}#pc-ov.pc-entry .pc-hero:before{animation:pc-spin-full 30s linear infinite!important}}
