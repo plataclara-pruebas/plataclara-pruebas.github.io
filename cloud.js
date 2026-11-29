@@ -9,6 +9,7 @@
   var SYNC_KEY = ((window.PC_CONFIG && window.PC_CONFIG.PREFIX) || '') + 'plataclara.sync', consentOK = false;
   var sb = null, user = null, pushTimer = null, pushing = false, pending = false, status = 'idle', applying = false;
   var successTimer = null, successVisible = false;
+  var recovering = /(?:^|&)type=recovery(?:&|$)/.test(location.hash.slice(1)), recoveryShown = false;
   var btn = document.getElementById('b-account');
   if (btn) btn.hidden = false;
 
@@ -63,6 +64,8 @@
       sb.auth.onAuthStateChange(function (ev, session) {
         var prev = user && user.id;
         user = session ? session.user : null;
+        if (ev === 'PASSWORD_RECOVERY') recovering = true;
+        if (recovering && user) { setTimeout(passwordRecoverySheet, 0); return; }
         if (!user) { consentOK = false; window.PCPlan = null; window.PCAdmin = false; window.dispatchEvent(new Event('pcplan')); try { window.__pc.hReset(); } catch (e) {} }
         if (!user) { enterUid = null; entering = null; firstDone = false; }
         if (!user && ev === 'SIGNED_OUT') { lock(); accessSheet(); }
@@ -788,6 +791,27 @@
     return h;
   }
 
+  function passwordRecoverySheet() {
+    if (!recovering || recoveryShown || !user) return;
+    recoveryShown = true;
+    show('<h2>Elige tu nueva contraseña</h2><form data-recovery><label>Nueva contraseña<input name="password" type="password" autocomplete="new-password" minlength="8" required></label><label>Repite la contraseña<input name="confirm" type="password" autocomplete="new-password" minlength="8" required></label><p class="pc-m e" role="status" data-error></p><button class="pc-b" type="submit">Guardar contraseña</button></form>', function (o) {
+      o.querySelector('[data-recovery]').onsubmit = function (e) {
+        e.preventDefault();
+        var form=e.target, password=form.elements.password.value, repeat=form.elements.confirm.value;
+        var msg=o.querySelector('[data-error]'), button=form.querySelector('button');
+        if (password.length < 8) { msg.textContent='Usa al menos 8 caracteres.'; return; }
+        if (password !== repeat) { msg.textContent='Las contraseñas no coinciden.'; return; }
+        button.disabled=true; msg.textContent='Guardando…';
+        sb.auth.updateUser({password:password}).then(function (r) {
+          if (r.error) throw r.error;
+          recovering=false; recoveryShown=false; form.reset();
+          show('<h2>Contraseña actualizada</h2><p>Ya puedes ingresar con tu nueva contraseña.</p><button class="pc-b" data-continue>Continuar</button>', function (done) {
+            done.querySelector('[data-continue]').onclick=function () { close(); enterUid=null; entering=null; enter(); };
+          }, true);
+        }).catch(function () { button.disabled=false; msg.textContent='No se pudo cambiar la contraseña. Prueba una diferente o solicita un enlace nuevo si venció.'; });
+      };
+    }, true);
+  }
   function accountSheet() {
     var label = { saving: 'Subiendo cambios…', ok: 'Todo guardado en la nube', offline: 'Sin conexión. Tus cambios siguen en este dispositivo.', error: 'No se pudo sincronizar. Tus cambios siguen en este dispositivo. Toca “Sincronizar ahora” para reintentar.', conflict: 'Hay cambios anteriores a esta actualización. Toca “Sincronizar ahora” para elegir qué conservar.', idle: '' }[status];
     if (status === 'ok' && getMark().dirty) label = 'Hay cambios en este dispositivo sin subir.';
@@ -871,7 +895,7 @@
   }
   function paint() {
     if (syncBar) paintSync();
-    if (user && consentOK && (firstDone || getMark().uid === user.id)) unlock();
+    if (!recovering && user && consentOK && (firstDone || getMark().uid === user.id)) unlock();
     if ((user && user.id) !== lastUid) { lastUid = user && user.id; nt.err = ''; refreshNotif(); }
     if (!btn) return;
     btn.classList.toggle('on', !!user);
@@ -889,6 +913,7 @@
   /* Arranque coordinado: boot() y onAuthStateChange llegan aqui; una sola comprobacion y una sola lectura por cuenta. */
   var entering = null, enterUid = null, firstDone = false;
   function enter() {
+    if (recovering) { passwordRecoverySheet(); return Promise.resolve(false); }
     if (!user) return Promise.resolve(false);
     if (entering && enterUid === user.id) return entering;
     enterUid = user.id; firstDone = getMark().uid === user.id;   // dispositivo conocido: sus datos locales ya son de esta cuenta
