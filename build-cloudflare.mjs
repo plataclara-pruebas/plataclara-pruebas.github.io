@@ -16,6 +16,18 @@ if (fs.existsSync(output)) throw Error('dist ya existe. Usa un checkout limpio p
 fs.mkdirSync(output);
 for (const file of files) fs.cpSync(path.join(root,file),path.join(output,file),{recursive:true});
 fs.writeFileSync(path.join(output,'_headers'),`/*\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: strict-origin-when-cross-origin\n  Strict-Transport-Security: max-age=31536000\n  Content-Security-Policy: ${csp[1]}; frame-ancestors 'none'\n/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/sw.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Cache-Control: no-cache\n/config.js\n  Cache-Control: no-cache\n`);
+// Digital Asset Links (TWA): solo si existe un archivo REAL revisado en .well-known/assetlinks.json del repositorio.
+const al=path.join(root,'.well-known','assetlinks.json');
+if (fs.existsSync(al)) {
+  const j=JSON.parse(fs.readFileSync(al,'utf8'));
+  const fps=Array.isArray(j)?j.flatMap(x=>(x.target&&x.target.sha256_cert_fingerprints)||[]):[];
+  if (!fps.length) throw Error('assetlinks sin huellas.');
+  for (const x of j) if (!x.target||x.target.namespace!=='android_app'||x.target.package_name!=='com.usaplataclara.app'||!Array.isArray(x.relation)||!x.relation.includes('delegate_permission/common.handle_all_urls')) throw Error('assetlinks con paquete o relación inesperados.');
+  for (const fp of fps) if (!/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(fp)||new Set(fp.split(':')).size<4) throw Error('Huella de assetlinks inválida o de ejemplo.');
+  fs.mkdirSync(path.join(output,'.well-known'));
+  fs.copyFileSync(al,path.join(output,'.well-known','assetlinks.json'));
+  fs.appendFileSync(path.join(output,'_headers'),'/.well-known/assetlinks.json\n  Content-Type: application/json\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-cache\n');
+}
 const sw=fs.readFileSync(path.join(output,'sw.js'),'utf8');
 const base=sw.match(/const BASE = \[([^\]]+)\]/);
 if (!base) throw Error('No se pudo verificar la precaché.');
