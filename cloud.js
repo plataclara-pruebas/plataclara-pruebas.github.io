@@ -6,7 +6,7 @@
   if (!C.SUPABASE_URL || !C.SUPABASE_ANON_KEY) return;
   window.__pcCloud = true;   // el respaldo de 10 s de index.html ya no debe desbloquear: aqui se decide
 
-  var SYNC_KEY = ((window.PC_CONFIG && window.PC_CONFIG.PREFIX) || '') + 'plataclara.sync', consentOK = false;
+  var SYNC_KEY = ((window.PC_CONFIG && window.PC_CONFIG.PREFIX) || '') + 'plataclara.sync', consentOK = false, consentSeq = 0;
   var sb = null, user = null, pushTimer = null, pushing = false, pending = false, status = 'idle', applying = false;
   var successTimer = null, successVisible = false;
   var recovering = /(?:^|&)type=recovery(?:&|$)/.test(location.hash.slice(1)), recoveryShown = false;
@@ -64,6 +64,7 @@
       sb.auth.onAuthStateChange(function (ev, session) {
         var prev = user && user.id;
         user = session ? session.user : null;
+        if ((user && user.id) !== prev) { consentOK = false; consentSeq++; }
         if (ev === 'PASSWORD_RECOVERY') recovering = true;
         if (recovering && user) { setTimeout(passwordRecoverySheet, 0); return; }
         if (!user) { consentOK = false; window.PCPlan = null; window.PCAdmin = false; window.dispatchEvent(new Event('pcplan')); try { window.__pc.hReset(); } catch (e) {} }
@@ -94,6 +95,7 @@
   function pushNow(force, attempt) {
     attempt = attempt || 0;
     if (!user || !sb) return Promise.resolve('error');
+    if (navigator.onLine === false || !consentOK) return Promise.resolve('wait');
     // Datos locales de otra cuenta o aún sin decidir: solo reconcile()/decisión explícita (force) pueden subir. Evita escribir datos de A en B.
     if (!force && getMark().uid !== user.id) { pending = false; clearTimeout(pushTimer); pushTimer = null; return Promise.resolve('wait'); }
     if (trackFailed) { setStatus('error'); return Promise.resolve('error'); }
@@ -158,8 +160,9 @@
     } catch (e) { if (e.code === 'UNVERSIONED') { conflictSheet(row); return Promise.resolve('conflict'); } setStatus('error'); return Promise.resolve('error'); }
   }
 
-  window.PCSb = function () { return sb; };
-  window.PCRpc = function (n, a) { return sb ? sb.rpc(n, a) : Promise.reject(new Error('sin nube')); };
+  function cloudAllowed() { return !!(sb && user && consentOK && navigator.onLine !== false); }
+  window.PCSb = function () { return cloudAllowed() ? sb : null; };
+  window.PCRpc = function (n, a) { return cloudAllowed() ? sb.rpc(n, a) : Promise.reject(new Error('Falta verificar el acceso con conexión.')); };
   function loadPlan() {
     if (!sb || !user) return;
     sb.rpc('is_admin').then(function (r) { window.PCAdmin = r.data === true; window.dispatchEvent(new Event('pcplan')); }, function () {});
@@ -167,6 +170,7 @@
   var reconciling = null;
   function reconcile() {
     if (reconciling) return reconciling;   // una sola lectura en curso (arranque, volver a la app y reconexion coinciden)
+    if (!cloudAllowed()) return Promise.resolve();
     loadPlan();
     if (!user || pushing) return inflight || Promise.resolve();
     var readAt = getMark().at, readUid = user.id;
@@ -195,7 +199,11 @@
     if (!document.hidden && user && !pushing && !pushTimer) reconcile();   // pushTimer vuelve a null tras cada subida
     else if (!document.hidden && !user && getMark().uid && navigator.onLine !== false) boot(true);
   });
-  window.addEventListener('online', function () { if (user) reconcile(); else if (getMark().uid) boot(true); });
+  window.addEventListener('offline', function () { consentOK = false; consentSeq++; clearTimeout(pushTimer); pushTimer = null; setStatus('offline'); });
+  window.addEventListener('online', function () {
+    if (user) checkConsent().then(function (ok) { if (ok) { reconcile(); syncPush(); } });
+    else if (getMark().uid) boot(true);
+  });
   window.addEventListener('offline', function () { if (user || getMark().uid) setStatus('offline'); });
 
   /* ---------- avisos de cuotas (notificaciones push) ---------- */
@@ -217,6 +225,8 @@
     return enablePush0().then(function () { return refreshNotif(); });
   }
   function enablePush0() {
+    if (!cloudAllowed()) return Promise.reject(new Error('Falta verificar el acceso con conexión.'));
+    var uid = user.id;
     return Notification.requestPermission().then(function (p) {
       if (p !== 'granted') throw new Error('denied');
       return navigator.serviceWorker.ready;
@@ -225,6 +235,7 @@
         return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID) });
       });
     }).then(function (sub) {
+      if (!cloudAllowed() || user.id !== uid) throw new Error('La sesión cambió.');
       var j = sub.toJSON();
       return sb.from('push_subscriptions').upsert({ user_id: user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, tz: myTz() }, { onConflict: 'endpoint' });
     }).then(function (r) { if (r.error) throw r.error; });
@@ -242,7 +253,7 @@
   /* El usuario gestiona las notificaciones desde el telefono: la app solo refleja ese permiso en el servidor. */
   var syncing = false;
   function syncPush() {
-    if (syncing || !VAPID || !user || !pushSupported() || (isIOS && !standalone)) return Promise.resolve();
+    if (!cloudAllowed() || syncing || !VAPID || !pushSupported() || (isIOS && !standalone)) return Promise.resolve();
     syncing = true;
     var p = Notification.permission;
     var job = p === 'granted'
@@ -252,9 +263,10 @@
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && user) syncPush(); });
   function refreshPushTz() {
-    if (!VAPID || !user || !pushSupported() || Notification.permission !== 'granted') return;
+    if (!cloudAllowed() || !VAPID || !pushSupported() || Notification.permission !== 'granted') return;
+    var uid = user.id;
     currentSub().then(function (s) {
-      if (!s) return;
+      if (!s || !cloudAllowed() || user.id !== uid) return;
       var j = s.toJSON();
       return sb.from('push_subscriptions').upsert({ user_id: user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, tz: myTz() }, { onConflict: 'endpoint' });
     }).catch(function () {});
@@ -555,10 +567,17 @@
   }
 
   function age(s) {
-    var p = String(s || '').split('-'); if (p.length !== 3) return null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ''))) return null;
+    var p = s.split('-'), date = new Date(+p[0], +p[1] - 1, +p[2]);
+    if (date.getFullYear() !== +p[0] || date.getMonth() + 1 !== +p[1] || date.getDate() !== +p[2]) return null;
     var n = new Date(), a = n.getFullYear() - (+p[0]), m = n.getMonth() + 1 - (+p[1]);
     if (m < 0 || (m === 0 && n.getDate() < (+p[2]))) a--;
     return isFinite(a) ? a : null;
+  }
+  function registrationAgeError(s) {
+    var a = age(s);
+    if (a == null || a < 0 || a > 120) return 'Completa todos tus datos.';
+    return a < 13 ? 'Plata Clara está disponible desde los 13 años.' : '';
   }
   var MAILRE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   function maskMail(e) { var p = String(e || '').split('@'); return p.length === 2 ? p[0].slice(0, 2) + '***@' + p[1] : ''; }
@@ -572,27 +591,49 @@
 
   /* ---------- permiso de padres (menores de 14) ---------- */
   function checkConsent(silent) {
+    consentOK = false;
+    var seq = ++consentSeq;
     if (!user || !sb) return Promise.resolve(false);
-    return sb.from('profiles').select('consent_status,parent_email,consent_sent_at').eq('user_id', user.id).maybeSingle().then(function (r) {
+    var uid = user.id;
+    return Promise.all([
+      sb.rpc('pc_access_status'),
+      sb.from('profiles').select('consent_status,parent_email,consent_sent_at').eq('user_id', uid).maybeSingle()
+    ]).then(function (results) {
+      var access = results[0], r = results[1];
+      if (!user || user.id !== uid || seq !== consentSeq) return false;
       if (r.error) {
-        var code = String(r.error.code || '') + String(r.error.message || '');
-        if (/PGRST205|42P01|does not exist/.test(code) || getMark().uid === user.id) { consentOK = true; return true; }
         if (!silent) waitSheet('error');
         return false;
       }
       var p = r.data, s = p && p.consent_status;
+      if (!p) { if (!silent) waitSheet('profile'); return false; }
       if (s === 'pending' || s === 'rejected') {
         consentOK = false;
         if (!silent) {
           if (s === 'pending' && !p.consent_sent_at) {
-            sb.auth.getSession().then(function (x) { return callConsent({ action: 'request' }, x.data.session && x.data.session.access_token); }).catch(function () {});
+            sb.auth.getSession().then(function (x) {
+              var session = x.data && x.data.session;
+              if (!user || user.id !== uid || seq !== consentSeq || !session || session.user.id !== uid) return;
+              return callConsent({ action: 'request' }, session.access_token);
+            }).catch(function () {});
           }
           waitSheet(s, p);
         }
         return false;
       }
-      consentOK = true; return true;     // adulto/14+, aprobado o cuenta anterior sin perfil
-    }, function () { if (getMark().uid === user.id) { consentOK = true; return true; } return false; });
+      if (s !== 'approved' && s !== 'not_required') {
+        if (!silent) waitSheet('error');
+        return false;
+      }
+      if (access.error || !access.data || access.data.allowed !== true) {
+        if (!silent) waitSheet(access.error ? 'error' : 'review');
+        return false;
+      }
+      consentOK = true; return true;
+    }, function () {
+      if (user && user.id === uid && seq === consentSeq && !silent) waitSheet('error');
+      return false;
+    });
   }
   function waitSheet(s, p) {
     lock();
@@ -600,6 +641,29 @@
       var b = o.querySelector('[data-o]');
       if (b) b.onclick = function () { consentOK = false; sb.auth.signOut().then(function () { wipeLocal(); }); };
     };
+    if (s === 'review') {
+      show('<h2>Acceso pendiente de revisión</h2><p>El servidor todavía no ha confirmado los requisitos de acceso. No hemos borrado tus datos. Si ya recibiste la autorización de tu padre, madre o tutor, falta comprobarla.</p>' +
+        '<p>Solicita ayuda en <a href="mailto:plataclaracompany@gmail.com">plataclaracompany@gmail.com</a>. No envíes contraseñas.</p>' +
+        '<button class="pc-b" data-r>Volver a comprobar</button><button class="pc-l" data-o>Cerrar sesión</button>', function (o) {
+          out(o); o.querySelector('[data-r]').onclick = function () { entering = null; enter(); };
+        }, true);
+      return;
+    }
+    if (s === 'profile') {
+      show('<h2>Necesitamos completar tu perfil</h2><p>No hemos borrado tus datos. Para recuperar la sincronización necesitamos verificar tu perfil y, cuando corresponda, la autorización de tu padre, madre o tutor.</p>' +
+        '<p>Escríbenos a <a href="mailto:plataclaracompany@gmail.com?subject=Completar%20perfil">plataclaracompany@gmail.com</a> desde el correo de tu cuenta. También puedes solicitar ayuda para eliminarla. No envíes tu contraseña.</p>' +
+        '<button class="pc-b" data-r>Volver a comprobar</button>' +
+        (getMark().uid === user.id ? '<button class="pc-b alt" data-local>Consultar la copia de este dispositivo</button>' : ''), function (o) {
+          var uid = user.id;
+          o.querySelector('[data-r]').onclick = function () { if (user && user.id === uid) { entering = null; enter(); } };
+          var local = o.querySelector('[data-local]');
+          if (local) local.onclick = function () {
+            if (!user || user.id !== uid || getMark().uid !== uid) return;
+            close(); unlockReady(); setStatus('error');
+          };
+        }, true);
+      return;
+    }
     if (s === 'rejected') {
       show('<h2>No autorizado</h2><p>Tu mamá, papá o tutor no autorizó el uso de la app, así que no puedes entrar.</p><button class="pc-b alt" data-o>Cerrar sesión</button>', out, true);
       return;
@@ -614,7 +678,7 @@
       '<button class="pc-b" data-r>Ya autorizaron, entrar</button><button class="pc-b alt" data-s>Reenviar el aviso</button><button class="pc-l" data-o>Cerrar sesión</button>', function (o) {
       out(o);
       o.querySelector('[data-r]').onclick = function () {
-        checkConsent(true).then(function (ok) { if (ok) { paint(); reconcile(); refreshPushTz(); } else msg('Todavía no hay respuesta de tus padres.', 'e'); });
+        checkConsent().then(function (ok) { if (ok) { paint(); reconcile(); refreshPushTz(); } });
       };
       o.querySelector('[data-s]').onclick = function () {
         sb.auth.getSession().then(function (x) { return callConsent({ action: 'request', force: true }, x.data.session && x.data.session.access_token); })
@@ -626,8 +690,7 @@
   /* Pantalla que ve el padre/madre al abrir el enlace del correo (no necesita cuenta) */
   function consentSheet(token) {
     show('<h2>Autorización</h2><p>Un momento…</p>');
-    fetch(C.SUPABASE_URL + '/functions/v1/parent-consent?token=' + encodeURIComponent(token), { headers: { apikey: C.SUPABASE_ANON_KEY } })
-      .then(function (r) { return r.json(); })
+    callConsent({ action: 'inspect', token: token })
       .then(function (j) {
         if (!j || !j.ok) { show('<h2>Enlace no válido</h2><p>Este enlace venció o ya se usó. Pídele a tu hijo/a que reenvíe el aviso desde la app.</p>'); return; }
         show('<h2>¿Autorizas el uso de Plata Clara?</h2><p><b>' + esc(j.nombre) + '</b> quiere usar Plata Clara, una app de finanzas personales. Como tiene menos de 14 años, necesitamos tu permiso. Se guardarán sus datos de registro y los movimientos de dinero que anote. Puedes leer los <a href="terminos.html" target="_blank" rel="noopener">Términos</a> y la <a href="privacidad.html" target="_blank" rel="noopener">Política de Privacidad</a>.</p>' +
@@ -637,7 +700,7 @@
               o.querySelectorAll('[data-d]').forEach(function (x) { x.disabled = true; });
               var ok = b.getAttribute('data-d') === 'approve';
               callConsent({ action: 'decide', token: token, decision: b.getAttribute('data-d') }).then(function (r) {
-                if (r && r.ok) show('<h2>' + (ok ? 'Listo, autorizado' : 'Respuesta enviada') + '</h2><p>' + (ok ? 'Ya puede entrar a la app.' : 'No se permitirá el uso de la app.') + ' Puedes cerrar esta página.</p>');
+                if (r && r.ok) show('<h2>Respuesta enviada</h2><p>' + (ok ? 'Registramos tu autorización. Antes de habilitar el acceso, falta verificar que eres su madre, padre o tutor. Solicita ayuda en plataclaracompany@gmail.com.' : 'No se permitirá el uso de la app.') + ' Puedes cerrar esta página.</p>');
                 else { msg('No se pudo enviar. Intenta de nuevo.', 'e'); o.querySelectorAll('[data-d]').forEach(function (x) { x.disabled = false; }); }
               }).catch(function () { msg('Sin conexión. Intenta de nuevo.', 'e'); o.querySelectorAll('[data-d]').forEach(function (x) { x.disabled = false; }); });
             };
@@ -666,6 +729,7 @@
       '<div id="pc-par" hidden><label for="pc-pe">Correo de tu mamá, papá o tutor</label><input id="pc-pe" type="email" autocomplete="off"><div class="pc-m" style="min-height:0">Tienes menos de 14 años: le enviaremos un aviso para que autorice que uses la app. Sin su permiso no podrás entrar.</div></div>' : '';
     show(
       '<h2>' + (reset ? 'Recuperar contraseña' : reg ? 'Crear cuenta' : 'Ingresar') + '</h2>' +
+      (reg ? '<p>Disponible desde los 13 años. Si tienes 13 años, necesitas autorización de tu madre, padre o tutor.</p>' : '') +
       '<p>' + (reset ? 'Te enviaremos un enlace a tu correo.' : 'Tus datos se guardan en la nube y los ves en todos tus dispositivos.') + '</p>' +
       '<form id="pc-f">' + personal +
       '<label for="pc-e">Correo</label><input id="pc-e" type="email" autocomplete="email" required>' +
@@ -695,14 +759,15 @@
           if (reg) {
             var nm = val('#pc-n'), ap = val('#pc-a'), ge = val('#pc-g'), fd = val('#pc-d'), ag = age(fd), pe = val('#pc-pe');
             minor = ag != null && ag < 14;
-            if (!nm || !ap || !ge || !fd || ag == null || ag < 0 || ag > 120) bad = 'Completa todos tus datos.';
+            if (!nm || !ap || !ge || !fd) bad = 'Completa todos tus datos.';
+            else if (registrationAgeError(fd)) bad = registrationAgeError(fd);
             else if (email.toLowerCase() !== val('#pc-e2').toLowerCase()) bad = 'Los correos no coinciden.';
             else if (!pw || pw.length < 8) bad = 'La contraseña debe tener al menos 8 caracteres.';
             else if (pw !== o.querySelector('#pc-p2').value) bad = 'Las contraseñas no coinciden.';
             else if (minor && !MAILRE.test(pe)) bad = 'Escribe un correo válido de tu mamá, papá o tutor.';
             else if (minor && pe.toLowerCase() === email.toLowerCase()) bad = 'El correo de tu mamá, papá o tutor debe ser distinto al tuyo.';
             else if (!o.querySelector('#pc-t').checked) bad = 'Debes aceptar los Términos y la Política de Privacidad.';
-            meta = { nombre: nm, apellido: ap, genero: ge, fecha_nacimiento: fd, terms_version: '2026-10-22', invite_code: (hogaresOn() && icode()) || undefined };
+            meta = { nombre: nm, apellido: ap, genero: ge, fecha_nacimiento: fd, terms_version: '2026-12-01', invite_code: (hogaresOn() && icode()) || undefined };
             if (minor) meta.parent_email = pe;
           }
           var lg = o.querySelector('.pc-legal');
@@ -1003,6 +1068,14 @@
         function (o) { o.querySelector('[data-r]').onclick = function () { boot(); }; });
     });
   }
-  var ctoken = null; try { ctoken = new URLSearchParams(location.search).get('consent'); } catch (e) {}
+  var ctoken = null; try {
+    ctoken = new URLSearchParams(location.search).get('consent') || new URLSearchParams(location.hash.slice(1)).get('consent');
+    if (ctoken) {
+      var cleanConsentURL = new URL(location.href);
+      cleanConsentURL.searchParams.delete('consent');
+      if (new URLSearchParams(cleanConsentURL.hash.slice(1)).has('consent')) cleanConsentURL.hash = '';
+      history.replaceState(history.state, '', cleanConsentURL.pathname + cleanConsentURL.search + cleanConsentURL.hash);
+    }
+  } catch (e) {}
   if (ctoken) { lock(); consentSheet(ctoken); } else boot();
 })();
