@@ -910,7 +910,36 @@
       };
     }, true);
   }
+  async function deleteAccount(uid) {
+    if (!sameUser(uid)) throw new Error('account_changed');
+    var session = await sb.auth.getSession();
+    if (!sameUser(uid) || !session.data.session || session.data.session.user.id !== uid || !session.data.session.access_token) throw new Error('account_changed');
+    // Fijar el token comprobado evita que un cambio de sesión del SDK borre B
+    // mientras sigue pendiente la petición iniciada por A.
+    var result = await fetch(C.SUPABASE_URL + '/rest/v1/rpc/delete_my_account', {
+      method: 'POST', headers: { apikey: C.SUPABASE_ANON_KEY,
+        Authorization: 'Bearer ' + session.data.session.access_token, 'Content-Type': 'application/json' }, body: '{}'
+    });
+    if (!result.ok) throw new Error('delete_failed');
+    // El borrado remoto ya terminó: un fallo posterior de signOut no lo deshace.
+    // Una respuesta tardía de A nunca debe vaciar los datos de B.
+    if (user && user.id !== uid) return;
+    consentOK = false; consentSeq++;
+    clearTimeout(pushTimer); pushTimer = null;
+    lock();
+    if (getMark().uid === uid) wipeLocal();
+    try {
+      var current = await sb.auth.getSession();
+      if (user && user.id !== uid) return;
+      if (current.data.session && current.data.session.user.id !== uid) return;
+      await sb.auth.signOut({ scope: 'local' });
+    } catch (_) { /* La copia local ya fue limpiada tras el éxito del RPC. */ }
+    if (user && user.id !== uid) return;
+    user = null; enterUid = null; entering = null; firstDone = false;
+    accessSheet();
+  }
   function accountSheet() {
+    var accountUid = user && user.id;
     var label = { saving: 'Subiendo cambios…', ok: 'Todo guardado en la nube', offline: 'Sin conexión. Tus cambios siguen en este dispositivo.', error: 'No se pudo sincronizar. Tus cambios siguen en este dispositivo. Toca “Sincronizar ahora” para reintentar.', conflict: 'Hay cambios anteriores a esta actualización. Toca “Sincronizar ahora” para elegir qué conservar.', idle: '' }[status];
     if (status === 'ok' && getMark().dirty) label = 'Hay cambios en este dispositivo sin subir.';
     currentSub().then(function (sub) {
@@ -940,13 +969,11 @@
           o.querySelector('[data-x]').onclick = close;
           var bInst = o.querySelector('[data-inst]'); if (bInst) bInst.onclick = function () { installSheet(false); };
           o.querySelector('[data-del]').onclick = function () {
-            if (!confirm('¿Eliminar tu cuenta? Se borrarán para siempre tus datos (movimientos, deudas, metas y billeteras). Esto no se puede deshacer.')) return;
-            if (!confirm('Última confirmación: ¿seguro que quieres eliminar tu cuenta y todos tus datos?')) return;
+            if (!sameUser(accountUid)) return;
+            if (!confirm('¿Eliminar tu cuenta y tus datos personales de Plata Clara? Si eres dueño de un Hogar, también se borrará ese Hogar y su contenido para todos. Si eres miembro, los movimientos compartidos pueden permanecer en el Hogar con tu usuario desvinculado. Tus archivos de respaldo y las copias de otros dispositivos no se borran a distancia.')) return;
+            if (!confirm('Última confirmación: el borrado de tu cuenta no se puede deshacer. ¿Continuar?')) return;
             var dm = o.querySelector('[data-dm]'), db = o.querySelector('[data-del]'); db.disabled = true;
-            Promise.resolve(disablePush()).catch(function () {})
-              .then(function () { return sb.rpc('delete_my_account'); })
-              .then(function (r) { if (r.error) throw r.error; return sb.auth.signOut(); })
-              .then(function () { wipeLocal(); })
+            deleteAccount(accountUid)
               .catch(function () { db.disabled = false; if (dm) dm.textContent = 'No se pudo eliminar la cuenta. Revisa tu internet e inténtalo de nuevo, o escríbenos.'; });
           };
           var pe = o.querySelector('[data-pe]'), pd = o.querySelector('[data-pd]'), pt = o.querySelector('[data-pt]');
