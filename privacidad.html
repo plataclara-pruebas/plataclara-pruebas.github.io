@@ -45,7 +45,7 @@ a{color:var(--acc)}
 <p>Solo con proveedores que necesitamos para que la app funcione:</p>
 <ul>
 <li><b>Supabase:</b> base de datos e inicio de sesión.</li>
-<li><b>Cloudflare Pages:</b> alojamiento del sitio principal usaplataclara.com y entrega de los archivos de la app.</li>
+<li><b>Cloudflare:</b> alojamiento del sitio principal usaplataclara.com mediante Pages, entrega de los archivos de la app y métricas técnicas de visitas y rendimiento mediante Web Analytics/RUM, descritas en la sección siguiente.</li>
 <li><b>GitHub Pages:</b> alojamiento de la dirección anterior plataclara-pruebas.github.io, que sigue disponible durante la transición.</li>
 <li><b>Resend:</b> envío de correos de confirmación, recuperación de contraseña y, cuando corresponda, avisos de autorización a tus padres o tutor.</li>
 <li><b>Servicio de notificaciones de tu navegador o sistema</b> (Google, Apple o Mozilla), si activas los avisos.</li>
@@ -55,7 +55,9 @@ a{color:var(--acc)}
 <p>Algunos de estos servicios guardan datos en servidores fuera del Perú. Elegimos proveedores que aplican medidas de seguridad, y los datos se usan solo para lo explicado aquí.</p>
 
 <h2>4.1. Cookies y almacenamiento en tu dispositivo</h2>
-<p>No usamos cookies de publicidad ni de seguimiento, ni herramientas de analítica. Solo guardamos en tu dispositivo (almacenamiento local del navegador) tus datos de la app, tus preferencias y tu sesión, para que funcione y puedas usarla sin conexión.</p>
+<p>No usamos cookies de publicidad ni de seguimiento. La app guarda en tu dispositivo (almacenamiento local del navegador) tus datos, tus preferencias y tu sesión, para que funcione y puedas usarla sin conexión.</p>
+<p>El sitio principal usa <b>Cloudflare Web Analytics/RUM</b> para medir visitas y rendimiento, como los tiempos de carga, la dirección de la página visitada y la página de procedencia. Según la documentación de Cloudflare, este componente no utiliza cookies, no lee el almacenamiento local del dispositivo y no rastrea a una persona entre distintos sitios. Cloudflare recibe la dirección IP al atender la conexión y declara que la descarta en su centro de datos más cercano para este servicio de métricas. Esta descripción se refiere a Web Analytics/RUM; Cloudflare también presta el servicio de alojamiento y entrega del sitio.</p>
+<p>Puedes consultar <a href="https://developers.cloudflare.com/speed/observatory/rum-beacon/" target="_blank" rel="noopener noreferrer">qué información recoge este componente y cómo la procesa Cloudflare</a>.</p>
 
 <h2>5. Menores de edad</h2>
 <p>Plata Clara está dirigida a personas desde los <b>13 años</b>. Si tienes 13 años, se requiere la autorización de tus padres o tutor para usar la app y tratar tus datos. Para solicitarla, el registro pide su correo y el flujo de autorización recoge su respuesta. Si tienes entre 14 y 17 años, el consentimiento para tratar tus datos debe ajustarse a tu capacidad y a las condiciones de la normativa aplicable; la información debe explicarse en un lenguaje que puedas comprender. Tu padre, madre o tutor puede contactarnos para solicitar el ejercicio de los derechos que correspondan, previa verificación de identidad y representación.</p>
