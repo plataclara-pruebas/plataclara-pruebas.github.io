@@ -13,7 +13,7 @@ a{color:var(--acc)}
 </style></head><body><main>
 <p><a href="./">← Volver a Plata Clara</a></p>
 <h1>Política de Privacidad</h1>
-<p class="m">Versión 2026-12-01 · Última actualización: 1 de diciembre de 2026</p>
+<p class="m">Versión v49 · Fecha de entrada en vigor: <b>6 de diciembre de 2026</b></p>
 
 <p>Aquí te explicamos, en palabras sencillas, qué datos tuyos guarda <b>Plata Clara</b>, para qué y qué derechos tienes. Se basa en la Ley 29733 de Protección de Datos Personales de Perú y su reglamento.</p>
 
@@ -47,6 +47,7 @@ a{color:var(--acc)}
 <li><b>Supabase:</b> base de datos e inicio de sesión.</li>
 <li><b>Cloudflare:</b> alojamiento del sitio principal usaplataclara.com mediante Pages, entrega de los archivos de la app y métricas técnicas de visitas y rendimiento mediante Web Analytics/RUM, descritas en la sección siguiente.</li>
 <li><b>GitHub Pages:</b> alojamiento de la dirección anterior plataclara-pruebas.github.io, que sigue disponible durante la transición.</li>
+<li><b>Microsoft OneDrive:</b> almacenamiento de las copias de seguridad de la base de datos. Las copias se cifran en nuestro equipo antes de subirlas y Microsoft no tiene la clave para leerlas. Detalles en la sección 6.</li>
 <li><b>Resend:</b> envío de correos de confirmación, recuperación de contraseña y, cuando corresponda, avisos de autorización a tus padres o tutor.</li>
 <li><b>Servicio de notificaciones de tu navegador o sistema</b> (Google, Apple o Mozilla), si activas los avisos.</li>
 <li><b>Servicio de tipos de cambio (open.er-api.com):</b> la app le pide el valor de las monedas. Recibe la dirección IP de tu dispositivo, pero no tus datos de la app.</li>
@@ -56,11 +57,12 @@ a{color:var(--acc)}
 
 <h2>4.1. Cookies y almacenamiento en tu dispositivo</h2>
 <p>No usamos cookies de publicidad ni de seguimiento. La app guarda en tu dispositivo (almacenamiento local del navegador) tus datos, tus preferencias y tu sesión, para que funcione y puedas usarla sin conexión.</p>
-<p>El sitio principal usa <b>Cloudflare Web Analytics/RUM</b> para medir visitas y rendimiento, como los tiempos de carga, la dirección de la página visitada y la página de procedencia. Según la documentación de Cloudflare, este componente no utiliza cookies, no lee el almacenamiento local del dispositivo y no rastrea a una persona entre distintos sitios. Cloudflare recibe la dirección IP al atender la conexión y declara que la descarta en su centro de datos más cercano para este servicio de métricas. Esta descripción se refiere a Web Analytics/RUM; Cloudflare también presta el servicio de alojamiento y entrega del sitio.</p>
+<p>El sitio principal usa <b>Cloudflare Web Analytics/RUM</b> para medir visitas y rendimiento. Según la documentación de Cloudflare, sus métricas incluyen el país del visitante (deducido de la conexión), el dominio y la ruta de la página visitada, la página de procedencia, el tipo de dispositivo, el navegador y el sistema operativo, el número de visitas y datos de rendimiento: cuánto tarda en cargar la página, cuánto tarda en responder cuando tocas o escribes y si el diseño se mueve mientras carga, junto con una referencia al elemento de la página afectado. Según la documentación de Cloudflare, este componente no utiliza cookies, no lee el almacenamiento local del dispositivo y no rastrea a una persona entre distintos sitios. Cloudflare recibe la dirección IP al atender la conexión y declara que la descarta en su centro de datos más cercano para este servicio de métricas. Esta descripción se refiere a Web Analytics/RUM; Cloudflare también presta el servicio de alojamiento y entrega del sitio.</p>
+<p>Si descargas una copia de tus datos (por ejemplo, desde «Descargar respaldo» o al resolver un conflicto entre dispositivos), el archivo queda en tu dispositivo <b>sin cifrar</b>; guárdalo en un lugar seguro. Al cerrar sesión, la app borra la copia de trabajo de tus datos que guarda en ese dispositivo; si quedan cambios sin subir, te avisa y no los borra sin tu confirmación. Cerrar sesión <b>no borra</b> los archivos que hayas descargado antes (respaldos o copias de un conflicto): siguen en tu dispositivo hasta que tú los elimines.</p>
 <p>Puedes consultar <a href="https://developers.cloudflare.com/speed/observatory/rum-beacon/" target="_blank" rel="noopener noreferrer">qué información recoge este componente y cómo la procesa Cloudflare</a>.</p>
 
 <h2>5. Menores de edad</h2>
-<p>Plata Clara está dirigida a personas desde los <b>13 años</b>. Si tienes 13 años, se requiere la autorización de tus padres o tutor para usar la app y tratar tus datos. Para solicitarla, el registro pide su correo y el flujo de autorización recoge su respuesta. Si tienes entre 14 y 17 años, el consentimiento para tratar tus datos debe ajustarse a tu capacidad y a las condiciones de la normativa aplicable; la información debe explicarse en un lenguaje que puedas comprender. Tu padre, madre o tutor puede contactarnos para solicitar el ejercicio de los derechos que correspondan, previa verificación de identidad y representación.</p>
+<p>Plata Clara está dirigida a personas desde los <b>13 años</b>. Si tienes 13 años, se requiere la autorización de tus padres o tutor para usar la app y tratar tus datos. Para solicitarla, el registro pide su correo y el flujo de autorización recoge su respuesta. Además debemos comprobar que quien autoriza es tu madre, padre o tutor. Esa comprobación todavía no está disponible: mientras tanto, una cuenta de 13 años no puede usar la app ni sincronizar sus datos. Si tienes entre 14 y 17 años, el consentimiento para tratar tus datos debe ajustarse a tu capacidad y a las condiciones de la normativa aplicable; la información debe explicarse en un lenguaje que puedas comprender. Tu padre, madre o tutor puede contactarnos para solicitar el ejercicio de los derechos que correspondan, previa verificación de identidad y representación.</p>
 <p>Si una cuenta antigua no tiene el perfil necesario para comprobar estas condiciones, conservamos sus datos y solicitamos completar y verificar el perfil antes de recuperar la sincronización. La ausencia de un perfil no se considera una autorización.</p>
 <p>Un dispositivo que ya tiene una copia de los datos puede permitir consultarla sin conexión. Para sincronizar o compartir se necesita conexión y autorización vigente del servidor. Una revocación no puede comprobarse en un dispositivo sin conexión ni elimina por sí sola los archivos de respaldo que hayas descargado.</p>
 
@@ -78,12 +80,18 @@ a{color:var(--acc)}
 </ul>
 <p>Los registros de acceso y seguridad y las copias técnicas de los proveedores no se eliminan necesariamente al mismo tiempo que los datos de la base activa. Sus plazos dependen del servicio y del plan; no afirmamos que todas las copias desaparezcan inmediatamente. Si una solicitud requiere revisar esas copias o una conservación obligatoria por ley, te informaremos de los datos afectados, la razón y el plazo aplicable. Puedes consultar o solicitar su revisión escribiendo al correo de contacto.</p>
 
+<h3>Copias de seguridad</h3>
+<p>Para poder recuperarnos de un fallo hacemos copias de seguridad de la base de datos, normalmente una vez al día. Cada copia incluye los datos de las cuentas (correo, perfil y estado de autorización parental), lo que anotas en la app y los datos de los Hogares. De la contraseña, el sistema de inicio de sesión conserva un hash, no una copia en texto legible, y eso es lo que contienen las copias. Las copias no incluyen las sesiones abiertas.</p>
+<p>Cada copia se cifra en nuestro equipo antes de guardarla en una carpeta privada del responsable en Microsoft OneDrive. Solo el responsable tiene la clave para descifrarla.</p>
+<p>Al crear una copia nueva retiramos las que tienen más de 7 días. Las copias retiradas pasan a la papelera de OneDrive, que según Microsoft las elimina en un plazo de hasta 30 días, o antes si la papelera se llena. Si durante unos días no se crea ninguna copia, las antiguas se retiran con la siguiente.</p>
+<p>Para comprobar que las copias se pueden descargar, también guardamos algunos ejemplares cifrados descargados en otra carpeta privada del responsable, también sincronizada con OneDrive. Estos ejemplares no se retiran automáticamente: se conservan hasta que los borramos a mano y no tienen hoy un plazo fijo.</p>
+<p>Por todo esto, tras eliminar tu cuenta tus datos pueden seguir durante un tiempo dentro de copias cifradas anteriores, y no podemos garantizar un plazo exacto. Esas copias solo se usan para recuperar el servicio. No garantizamos que una copia pueda restaurarse ni que la restauración sea completa. Si alguna vez restauramos una copia, podría volver a contener datos de cuentas eliminadas después de su fecha.</p>
 <h2>7. Cómo los protegemos</h2>
-<p>La conexión viaja cifrada, cada persona solo puede ver sus propios datos y limitamos quién tiene acceso al sistema. Ninguna medida es perfecta; si ocurre un incidente que te afecte, te avisaremos como exige la ley.</p>
+<p>La conexión viaja cifrada, cada persona solo puede ver sus propios datos y limitamos quién tiene acceso al sistema. El sistema de inicio de sesión conserva un hash de tu contraseña, no una copia en texto legible. Ninguna medida es perfecta; si ocurre un incidente que te afecte, te avisaremos como exige la ley.</p>
 
 <h2>8. Tus derechos</h2>
 <p>Puedes <b>acceder</b> a tus datos, <b>rectificarlos</b>, <b>cancelarlos</b> (borrarlos), <b>oponerte</b> a su uso, y pedirlos en un formato que puedas llevar a otro servicio (<b>portabilidad</b>). También puedes retirar tu consentimiento cuando quieras. Escríbenos a <b>plataclaracompany@gmail.com</b> y respondemos dentro de los plazos de la ley. Si no estás conforme, puedes reclamar ante la Autoridad Nacional de Protección de Datos Personales (Ministerio de Justicia y Derechos Humanos).</p>
 
 <h2>9. Cambios</h2>
-<p>Si cambiamos esta política, publicamos la nueva versión aquí y te avisamos en la app.</p>
+<p>Si cambiamos esta política, publicamos la nueva versión aquí y te avisamos en la app: el aviso aparece una vez en cada navegador o dispositivo la próxima vez que abras la app con tu sesión iniciada. Se recuerda en ese navegador, no en tu cuenta: si otra persona o cuenta ya lo cerró en el mismo navegador, puede que no lo veas, y en otro navegador o dispositivo puede volver a aparecer. Por eso, revisa también esta página. El aviso solo informa; no sustituye ninguna autorización que la ley exija.</p>
 </main></body></html>

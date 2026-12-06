@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta name="pc-version" content="20261201-eliminacion-v48">
+<meta name="pc-version" content="20261202-eliminacion-v49">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://sqfobtlxvddmijafttog.supabase.co https://open.er-api.com; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -360,7 +360,22 @@ button:disabled{cursor:default;transform:none;filter:none}
 </style>
 <link rel="stylesheet" href="dashboard.css?v=35">
 <script defer src="dashboard.js?v=31"></script>
-</head>
+<style id="pc-aviso-sync">/* el aviso de sincronización no tapa la cabecera (Ajustes) */#pc-sync-status{position:sticky!important;top:8px!important;left:auto!important;right:auto!important;transform:none!important;width:auto!important;max-width:none!important;margin:0 0 12px!important}</style><style id="pc-zoom-estrecho">#view{display:flex;flex-direction:column}#view>.btn.fab{position:static!important;order:-1;align-self:flex-end;left:auto!important;right:auto!important;bottom:auto!important;margin:0 0 12px;max-width:100%}
+@media (max-width:340px){
+header.top{flex-wrap:wrap}header.top>h1{min-width:0;overflow-wrap:break-word}
+.monthbar{flex-wrap:wrap;justify-content:space-between;row-gap:4px}.monthbar>.label{order:-1;flex:1 0 100%;text-align:center}
+nav.bottom{overflow-x:auto;justify-content:flex-start;scrollbar-width:none;overscroll-behavior-x:contain}
+nav.bottom .nav-btn{flex:0 0 auto;min-width:max-content;padding-left:8px;padding-right:8px;overflow:visible}nav.bottom .nav-btn span{white-space:nowrap;max-width:none}
+.pc-experience .card .chart-shell{overflow-x:auto;overscroll-behavior-x:contain}.pc-experience .card .chart-shell svg{min-width:210px}
+#pc-sync-status *{min-width:0!important}
+input,select,textarea{max-width:100%;min-width:0}
+.pc-experience .grid,.pc-experience .cards,.pc-experience .bud,.pc-experience [style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}
+.pc-experience .card div{flex-wrap:wrap}.pc-experience .card *{min-width:0;overflow-wrap:break-word}
+header.top{position:relative}header.top .menu-wrap{position:static}#menu{left:0!important;right:0!important;width:auto!important;min-width:0!important;max-width:none!important;z-index:1000}#menu *{min-width:0}header.top>h1{hyphens:auto}
+.li{flex-wrap:wrap}.li>*{min-width:0}
+section.card{padding-left:10px;padding-right:10px}.list .row{padding-left:6px;padding-right:6px}.list .row .a.num{white-space:normal;overflow-wrap:anywhere;min-width:0}
+#pc-ov{padding-left:8px!important;padding-right:8px!important}#pc-ov .pc-card{padding-left:12px!important;padding-right:12px!important;max-width:100%}#pc-ov .pc-card *{min-width:0;overflow-wrap:anywhere}
+}</style><style id="pc-aviso-priv-css">#pc-aviso-priv{max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}#pc-aviso-priv .pc-aviso-acciones{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:14px}#pc-aviso-priv .pc-aviso-acciones a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-weight:600}#pc-aviso-priv .pc-aviso-nota{font-size:.92em;opacity:.85}#pc-aviso-priv h2,#pc-aviso-priv p,#pc-aviso-priv li{overflow-wrap:anywhere}#pc-aviso-priv h2:focus{outline:none}#pc-aviso-priv .pc-aviso-acciones a{color:inherit}@media (max-width:340px){#pc-aviso-priv{width:auto;max-width:none;margin:auto 6px;padding:14px 12px}#pc-aviso-priv ul{padding-left:1.1em}#pc-aviso-priv .pc-notice-kicker{letter-spacing:normal}#pc-aviso-priv h2,#pc-aviso-priv p,#pc-aviso-priv li{hyphens:auto}}</style></head>
 <body><div style="position:fixed;top:0;left:0;right:0;z-index:999;background:#B45309;color:#fff;font:600 12px system-ui;text-align:center;padding:2px">Plata Clara Beta</div><div id="pc-boot" role="status" aria-label="Cargando Plata Clara Beta"><img src="icon.svg" alt="" width="72" height="72"><b>Plata Clara</b><span class="pc-boot-bar" aria-hidden="true"><i></i></span></div>
 <div class="app">
   <aside class="side" id="side"></aside>
@@ -537,7 +552,7 @@ function migrate(d){
   var mainFor=function(cc){
     if(byCc[cc])return byCc[cc];
     var ws=d.wallets.filter(function(w){return w.cc===cc;}),w=ws.filter(function(x){return x.main;})[0]||ws[0];
-    if(!w){w={id:uid(),name:t('Principal'),cc:cc,initial:0,main:true};d.wallets.push(w);wid[w.id]=1;}
+    if(!w){var pid='principal-'+cc,ya=d._sync&&d._sync.items&&d._sync.items.wallets;if(wid[pid]||(ya&&ya[pid]))pid=uid();w={id:pid,name:t('Principal'),cc:cc,initial:0,main:true};d.wallets.push(w);wid[w.id]=1;}
     else if(!ws.some(function(x){return x.main;}))w.main=true;
     return (byCc[cc]=w);
   };
@@ -696,7 +711,7 @@ function reseedDemo(){
 
 var mem=null;
 function load(){try{var s=localStorage.getItem(KEY);if(s){var d=JSON.parse(s);if(d&&d.moves)return d;}}catch(e){}return mem;}
-function save(){if(window.__pcTrack)window.__pcTrack(S);mem=S;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}try{if(window.__pcPush)window.__pcPush();}catch(e){}}
+function save(){migrate(S);if(window.__pcTrack)window.__pcTrack(S);mem=S;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}try{if(window.__pcPush)window.__pcPush();}catch(e){}}
 var S=load();
 if(S){
   LANG=validLang(S.lang)?S.lang:detectLang();
@@ -864,6 +879,7 @@ function sanitize(raw){
 function parseBackup(text){
   var raw;try{raw=JSON.parse(text);}catch(e){toast(t('Ese texto no es un respaldo válido'));return;}
   var d=sanitize(raw);if(!d){toast(t('No encontré movimientos en ese respaldo'));return;}
+  if(raw.copia&&window.__pcImport&&window.__pcImport(raw,d))return;
   ui.sheet={kind:'restore',data:d};render();
 }
 function readBackup(file){var r=new FileReader();r.onload=function(){parseBackup(String(r.result));};r.onerror=function(){toast(t('No pude leer el archivo'));};r.readAsText(file);}
@@ -2115,7 +2131,7 @@ render();
 })();
 </script>
 <script src="sync-model.js"></script>
-<script src="cloud.js?v=48"></script>
+<script src="cloud.js?v=49"></script>
 <script>
 /* Actualización: registra el service worker. Si llega una versión nueva:
    - recién abierta y sin tocar nada (primeros 8 s) → recarga sola;
@@ -2164,10 +2180,58 @@ render();
     mostrarBarra();
   });
   navigator.serviceWorker.register('sw.js').then(function(reg){
-    reg.update();
-    document.addEventListener('visibilitychange',function(){if(!document.hidden)reg.update();});
+    var buscar=function(){reg.update().catch(function(){});};buscar();
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)buscar();});
   }).catch(function(){});
 })();
 </script>
-</body>
+<script>
+/* Atrás con una hoja abierta: la cierra en lugar de salir de la app. */
+(function(){
+  var abierta=false,ignorar=0,vig=null,usarCW=typeof window.CloseWatcher==='function';
+  function tipo(){var ov=document.getElementById('pc-ov');if(ov&&!ov.classList.contains('gate'))return 'cuenta';if(document.querySelector('.sheet'))return 'app';return '';}
+  function cerrarHoja(){var h=tipo();
+    if(h==='cuenta'){var ov=document.getElementById('pc-ov');ov.dispatchEvent(new MouseEvent('click',{bubbles:true}));}
+    else if(h==='app'){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));}}
+  function revisar(){var h=tipo();
+    if(h&&!abierta){abierta=true;
+      if(usarCW){try{vig=new window.CloseWatcher();vig.onclose=function(){vig=null;abierta=false;cerrarHoja();setTimeout(revisar,60);};return;}catch(e){usarCW=false;}}
+      history.pushState({pcAtrasHoja:1},'');}
+    else if(!h&&abierta){abierta=false;
+      if(vig){var v=vig;vig=null;v.onclose=null;v.destroy();}
+      else if(history.state&&history.state.pcAtrasHoja){ignorar++;history.back();}}}
+  new MutationObserver(revisar).observe(document.body,{childList:true,subtree:true});
+  window.addEventListener('popstate',function(){
+    if(ignorar){ignorar--;return;}
+    if(!abierta||vig)return;abierta=false;cerrarHoja();setTimeout(revisar,60);
+  });
+})();
+</script>
+<script id="pc-zoom-nav">(function(){var n=document.getElementById('bottom');if(!n||!window.MutationObserver)return;function v(){document.documentElement.style.scrollPaddingBottom=(n.offsetHeight+12)+"px";if(n.scrollWidth<=n.clientWidth+1)return;var b=n.querySelector('[aria-current=page]');if(!b)return;var r=b.getBoundingClientRect(),q=n.getBoundingClientRect();if(r.left<q.left||r.right>q.right)n.scrollLeft+=r.left-q.left-(q.width-r.width)/2;}new MutationObserver(v).observe(n,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current']});addEventListener('resize',v);addEventListener('hashchange',function(){setTimeout(v,50)});n.addEventListener('click',function(){setTimeout(v,50)});setTimeout(v,300);})();</script><script id="pc-aviso-priv-js">(function(){var K='pc-aviso-privacidad',V='v49',d=null,t=null,CW=typeof window.CloseWatcher==='function';
+function visto(){try{return localStorage.getItem(K)===V}catch(e){return true}}
+function marcar(){try{localStorage.setItem(K,V)}catch(e){}}
+function sesion(){try{for(var i=0;i<localStorage.length;i++){if(/^sb-.+-auth-token$/.test(localStorage.key(i)))return true}}catch(e){}return false}
+function libre(){var o=document.getElementById('pc-ov');if(o&&o.isConnected&&getComputedStyle(o).display!=='none')return false;if(document.querySelector('.sheet, dialog[open]'))return false;return document.visibilityState!=='hidden'}
+/* Atrás cierra el diálogo: CloseWatcher si existe; si no, una entrada de historial. Se retira al cerrarse por otro medio. */
+function vigilar(dlg,cerrar){var w=null,activo=true,mo;
+function soltar(){activo=false;if(mo)mo.disconnect();removeEventListener('popstate',pop)}
+function fin(){if(!activo)return;soltar();if(w){var x=w;w=null;x.onclose=null;try{x.destroy()}catch(e){}}else if(history.state&&history.state.pcAvisoAtras)history.back()}
+function pop(){if(activo&&!(history.state&&history.state.pcAvisoAtras)){soltar();cerrar()}}
+mo=new MutationObserver(function(){if(!dlg.isConnected||!dlg.open)fin()});mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
+if(CW){try{w=new window.CloseWatcher();w.onclose=function(){w=null;soltar();cerrar()};return}catch(e){w=null}}
+try{history.pushState({pcAvisoAtras:1},'');addEventListener('popstate',pop)}catch(e){}}
+/* Diálogo de novedades antiguo: Atrás equivale a su botón. */
+var vistos=typeof WeakSet==='function'?new WeakSet():null;
+function novedades(){var r=document.getElementById('pc-release-dialog');if(!r||!r.open||!vistos||vistos.has(r))return;vistos.add(r);vigilar(r,function(){var b=r.querySelector('[data-release-close]');if(b)b.click();else if(r.open)r.close()})}
+if(window.MutationObserver)new MutationObserver(novedades).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
+function cerrar(){if(d&&d.open)d.close()}
+function alCerrar(){marcar();var x=d;d=null;if(x)x.remove()}
+function mostrar(){if(d||visto()||typeof HTMLDialogElement==='undefined')return;
+d=document.createElement('dialog');d.id='pc-aviso-priv';d.className='pc-notice';d.setAttribute('aria-labelledby','pc-aviso-priv-h');d.setAttribute('aria-describedby','pc-aviso-priv-d');d.setAttribute('lang','es');
+d.innerHTML='<p class="pc-notice-kicker">AVISO DE PRIVACIDAD</p><h2 id="pc-aviso-priv-h" tabindex="-1" autofocus>Actualizamos la política de privacidad</h2><div id="pc-aviso-priv-d"><p>Ahora explica mejor:</p><ul><li>Las copias de seguridad cifradas que guardamos en Microsoft OneDrive y por qué pueden conservar datos un tiempo después de eliminar una cuenta.</li><li>Los archivos que descargas: quedan sin cifrar en tu dispositivo y cerrar sesión no los borra.</li><li>Las métricas de visitas y rendimiento de Cloudflare.</li><li>Por qué una cuenta de 13 años todavía no puede usar la app.</li></ul><p class="pc-aviso-nota">Este aviso solo informa: no cambia tus datos ni tus ajustes y no te pide aceptar nada. Se muestra una vez en este navegador.</p></div><div class="pc-aviso-acciones"><button type="button" class="btn" data-aviso-cerrar>Entendido</button><a href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a></div>';
+d.querySelector('[data-aviso-cerrar]').addEventListener('click',cerrar);d.querySelector('a').addEventListener('click',marcar);d.addEventListener('close',alCerrar);
+document.body.appendChild(d);try{d.showModal()}catch(e){d.remove();d=null;return}vigilar(d,cerrar)}
+function comprobar(){if(visto()){clearInterval(t);return}if(!d&&sesion()&&libre())mostrar();if(d)clearInterval(t)}
+function iniciar(){setTimeout(function(){comprobar();if(!d&&!visto())t=setInterval(comprobar,1500)},2500)}
+novedades();if(document.readyState==='complete')iniciar();else addEventListener('load',iniciar)})();</script></body>
 </html>

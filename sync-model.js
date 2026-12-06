@@ -12,7 +12,7 @@
   function same(a, b) { return stable(a) === stable(b); }
   function clean(x) { var y = copy(x); delete y.u; return y; }
   function stamp(at, by, seq, deleted) { return { at: at, by: by || '', seq: seq || 0, deleted: !!deleted }; }
-  function cmp(a, b) { return a.at - b.at || (a.by < b.by ? -1 : a.by > b.by ? 1 : 0) || a.seq - b.seq; }
+  function cmp(a, b) { return a.at - b.at || (!!a.deleted - !!b.deleted) || (a.by < b.by ? -1 : a.by > b.by ? 1 : 0) || a.seq - b.seq; }
   function fields(d, prefix, out) {
     Object.keys(d).sort().forEach(function (k) {
       if (!prefix.length && (lists.indexOf(k) >= 0 || k === '_sync')) return;
@@ -101,7 +101,37 @@
     });
     out._sync = meta; return { data: out, conflicts: conflicts };
   }
-  var api = { normalize: normalize, track: track, merge: merge, copy: copy };
+  // Importar una copia descargada: 'clean' son sus datos ya saneados por la app; 'sync' es su historial.
+  // Solo entra lo que sea mas nuevo que lo local; lo borrado despues no reaparece.
+  function adopt(local, clean, sync, at) {
+    var a = normalize(local, at), c = copy(clean), b = { _sync: { version: 1, items: {}, fields: {} } }, max = Date.now() + 864e5;
+    function bad() { throw new Error('Copia inválida'); }
+    function read(x) { if (!x || typeof x.at !== 'number' || !(x.at >= 0 && x.at <= max) || typeof x.by !== 'string' || typeof x.seq !== 'number') bad(); return stamp(x.at, x.by, x.seq, x.deleted === true); }
+    if (!sync || sync.version !== 1) bad();
+    lists.forEach(function (name) {
+      var am = a._sync.items[name], im = (sync.items || {})[name] || {}, bm = b._sync.items[name] = {}, ci = new Map((c[name] || []).map(function (x) { return [x.id, x]; }));
+      b[name] = [];
+      Object.keys(im).forEach(function (id) {
+        if (!/^[\w-]+$/.test(id) || ['__proto__', 'prototype', 'constructor'].indexOf(id) >= 0) bad();
+        var x = read(im[id]);
+        if ((am[id] && cmp(am[id], x) >= 0) || (!x.deleted && !ci.has(id))) return;
+        bm[id] = x; if (!x.deleted) b[name].push(ci.get(id));
+      });
+      if (!b[name].length) delete b[name];   // no crear listas vacias: pareceria un cambio
+    });
+    var cf = fields(c, [], {}), sf = sync.fields || {};
+    Object.keys(sf).map(function (k) {
+      var p = JSON.parse(k);
+      if (!Array.isArray(p) || !p.length || p.some(function (q) { return typeof q !== 'string'; }) || p[0] === '_sync' || lists.indexOf(p[0]) >= 0 || JSON.stringify(p) !== k) bad();
+      return { k: k, p: p };
+    }).sort(function (x, y) { return x.p.length - y.p.length; }).forEach(function (f) {
+      var x = read(sf[f.k]), y = a._sync.fields[f.k];
+      if ((y && cmp(y, x) >= 0) || (!x.deleted && !Object.prototype.hasOwnProperty.call(cf, f.k))) return;
+      b._sync.fields[f.k] = x; if (!x.deleted) put(b, f.p, cf[f.k]);
+    });
+    return merge(a, b, at, at).data;
+  }
+  var api = { normalize: normalize, track: track, merge: merge, adopt: adopt, copy: copy };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PCSyncModel = api;
 })(typeof window !== 'undefined' ? window : globalThis);

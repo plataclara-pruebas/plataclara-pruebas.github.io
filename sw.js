@@ -1,8 +1,8 @@
 // Plata Clara - service worker
 // Estrategia: red primero (siempre intenta bajar lo último), caché solo si no hay internet.
 const SCOPE = new URL(self.registration.scope).pathname;   // cada sitio (real / pruebas) tiene su propia caché
-const CACHE = 'plata-clara-v48-eliminacion-' + SCOPE;
-const BASE = ['./', 'index.html', 'config.js', 'sync-model.js', 'dashboard.css?v=35', 'fonts/fonts.css', 'vendor/supabase-js-2.45.4.umd.js', 'dashboard.js?v=31', 'cloud.js?v=48', 'manifest.webmanifest', 'icon-192.png?v=40', 'icon-512.png?v=40', 'icon.svg?v=38', 'icon-maskable-512.png?v=40', 'notif-icon.png', 'badge.png', 'apple-touch-icon.png?v=40'];
+const CACHE = 'plata-clara-v49-eliminacion-' + SCOPE;
+const BASE = ['./', 'index.html', 'config.js', 'sync-model.js', 'dashboard.css?v=35', 'fonts/fonts.css', 'vendor/supabase-js-2.45.4.umd.js', 'dashboard.js?v=31', 'cloud.js?v=49', 'manifest.webmanifest', 'icon-192.png?v=40', 'icon-512.png?v=40', 'icon.svg?v=38', 'icon-maskable-512.png?v=40', 'notif-icon.png', 'badge.png', 'apple-touch-icon.png?v=40', 'privacidad.html'];
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();
