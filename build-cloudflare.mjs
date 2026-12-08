@@ -7,7 +7,7 @@ const output=path.join(root,'dist');
 const config=fs.readFileSync(path.join(root,'config.js'),'utf8');
 if (!config.includes("SUPABASE_URL: 'https://sqfobtlxvddmijafttog.supabase.co'")) throw Error('Backend inesperado.');
 // Lista explícita: nunca publica Git, pruebas ni herramientas internas.
-const files=['index.html','config.js','cloud.js','sync-model.js','dashboard.css','dashboard.js','sw.js','manifest.webmanifest','privacidad.html','terminos.html','terminos-2026-12-01.html','terminos-2026-12-07-14.html','eliminar-cuenta.html','apple-touch-icon.png','badge.png','icon-192.png','icon-512.png','icon-maskable-512.png','icon.svg','notif-icon.png','fonts','vendor'];
+const files=['index.html','config.js','cloud.js','sync-model.js','dashboard.css','dashboard.js','ambient.css','ambient.js','sw.js','manifest.webmanifest','privacidad.html','terminos.html','terminos-2026-12-01.html','terminos-2026-12-07-14.html','eliminar-cuenta.html','apple-touch-icon.png','badge.png','icon-192.png','icon-512.png','icon-maskable-512.png','icon.svg','notif-icon.png','fonts','vendor'];
 for (const file of files) if (!fs.existsSync(path.join(root,file))) throw Error('Falta '+file);
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const csp=html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/);
