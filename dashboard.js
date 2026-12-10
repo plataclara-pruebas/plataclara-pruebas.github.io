@@ -64,3 +64,7 @@
  document.addEventListener('animationend',function(e){if(['pc-choice','pc-select-pop','pc-select-light'].indexOf(e.animationName)>=0)e.target.classList.remove('pc-choice');});
  reduce.addEventListener('change',clear);
 })();
+/* Altura real de la barra inferior (0 si está oculta): el dock de «+ Nuevo» en Resumen se apoya encima, sin taparla. */
+(function(){var b=document.getElementById('bottom'),d=document.documentElement;if(!b)return;
+  function set(){d.style.setProperty('--pc-nav-h',b.offsetHeight+'px');}
+  set();if(window.ResizeObserver)new ResizeObserver(set).observe(b);window.addEventListener('resize',set);})();

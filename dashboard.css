@@ -269,3 +269,24 @@ html:has(#pc-ov.gate) #pc-boot{display:none!important}
 .pc-auth-art{-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent),linear-gradient(180deg,#000 50%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#000 70%,transparent),linear-gradient(180deg,#000 50%,transparent);mask-composite:intersect}
 #pc-ov.gate.pc-entry:before,#pc-ov.gate.pc-entry:after,#pc-ov.pc-entry .pc-hero:before{will-change:transform;backface-visibility:hidden}
 @media(prefers-reduced-motion:reduce){#pc-ov.gate.pc-entry:before{animation:pc-spin 60s linear infinite!important}#pc-ov.gate.pc-entry:after{animation:pc-spin-r 80s linear infinite!important}#pc-ov.pc-entry .pc-hero:before{animation:pc-spin-full 30s linear infinite!important}}
+/* Resumen compacto · 07/12/2026: altura según el contenido. Solo body[data-pc-view="resumen"]; Movimientos y demás vistas no cambian. */
+body[data-pc-view="resumen"] .pc-experience .stat,body[data-pc-view="resumen"] .pc-experience .summary-stats>.hero{min-height:0;padding:16px 18px;gap:6px}
+body[data-pc-view="resumen"] .pc-experience .card{padding:18px}
+body[data-pc-view="resumen"] .pc-experience .card h2{margin-bottom:12px}
+body[data-pc-view="resumen"] .dashboard .grid.two,body[data-pc-view="resumen"] .dash-aside{align-items:start}
+body[data-pc-view="resumen"] .pc-experience .empty{padding:0}body[data-pc-view="resumen"] .pc-experience .card>.empty:last-child{margin-bottom:0}
+body[data-pc-view="resumen"] .pc-experience .bars{gap:14px}
+body[data-pc-view="resumen"] .pc-experience .wallet-summary-row{padding:10px 0}
+body[data-pc-view="resumen"] .pc-experience .summary-help{margin:6px 4px 0}
+@media(max-width:699px){body[data-pc-view="resumen"] .pc-experience .stat,body[data-pc-view="resumen"] .pc-experience .summary-stats>.hero{min-height:0;padding:14px 16px}body[data-pc-view="resumen"] .pc-experience .card{padding:16px}body[data-pc-view="resumen"] .pc-experience .card h2{margin-bottom:10px}}
+@media(max-width:340px){body[data-pc-view="resumen"] .pc-experience .stat .v,body[data-pc-view="resumen"] .pc-experience .wallet-summary-row .num{white-space:normal;overflow-wrap:anywhere;max-width:100%}body[data-pc-view="resumen"] .dash-heading .monthbar>.label{flex:1 0 100%;min-width:0}}
+@media(max-width:200px){body[data-pc-view="resumen"] .main{padding-left:6px;padding-right:6px}body[data-pc-view="resumen"] .pc-experience .card,body[data-pc-view="resumen"] .pc-experience .stat,body[data-pc-view="resumen"] .pc-experience .summary-stats>.hero{padding-left:8px;padding-right:8px}}
+@media(max-width:200px){body[data-pc-view="resumen"] .pc-experience .list .row{padding-left:2px;padding-right:2px}}
+body[data-pc-view="resumen"] #view>.pc-dock{order:-1;display:flex;justify-content:flex-end;margin:0 0 12px;max-width:100%}
+body[data-pc-view="resumen"] #view>.pc-dock>.btn.fab{position:static;left:auto;right:auto;bottom:auto;max-width:100%}
+@media (min-width:22em) and (min-height:34em){
+body[data-pc-view="resumen"] #view>.pc-dock{order:99;position:sticky;bottom:var(--pc-nav-h,0px);z-index:14;margin:16px 0 0;padding:8px 0;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 -10px 18px -14px color-mix(in srgb,var(--ink) 30%,transparent);border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+html:has(body[data-pc-view="resumen"] #view>.pc-dock){scroll-padding-bottom:calc(var(--pc-nav-h,0px) + 92px)!important}
+}
+@media (min-width:22em) and (min-height:34em) and (max-width:859px){body[data-pc-view="resumen"] .main{padding-bottom:calc(var(--pc-nav-h,70px) + 16px)}body[data-pc-view="resumen"] #view>.pc-dock{margin-left:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(16px,env(safe-area-inset-right,0px)));max-width:none;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));border-top:0}}
+@media (min-width:22em) and (min-height:34em) and (min-width:860px){body[data-pc-view="resumen"] #view>.pc-dock{border-radius:18px 18px 0 0;padding:10px 12px}}
